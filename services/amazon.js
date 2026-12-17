@@ -116,6 +116,11 @@ async function containamazon (options) {
   // open other sites into the default tab context
   const requestUrl = new URL(options.url);
 
+  if (!requestUrl.protocol.startsWith("http")) {
+    // Only http(s) navigations are moved between containers
+    return;
+  }
+
   let isamazon = false;
   for (let amazonHostRE of amazonHostREs) {
     if (amazonHostRE.test(requestUrl.host)) {
@@ -145,7 +150,7 @@ async function containamazon (options) {
           return {cancel: true};
         }
         browser.tabs.create({
-          url: requestUrl.toString(),
+          url: Globals.containerTabUrl(options.url, options),
           cookieStoreId: amazonCookieStoreId,
           active: tab.active,
           index: tab.index,
@@ -161,7 +166,7 @@ async function containamazon (options) {
         return {cancel: true};
       }
       browser.tabs.create({
-        url: requestUrl.toString(),
+        url: Globals.containerTabUrl(options.url, options),
         active: tab.active,
         index: tab.index,
         windowId: tab.windowId

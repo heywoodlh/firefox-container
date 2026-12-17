@@ -112,6 +112,11 @@ async function setupOPENAIContainer () {
 async function containOPENAI (options) {
   const requestUrl = new URL(options.url);
 
+  if (!requestUrl.protocol.startsWith("http")) {
+    // Only http(s) navigations are moved between containers
+    return;
+  }
+
   let isOPENAI = false;
   for (let OPENAIHostRE of OPENAIHostREs) {
     if (OPENAIHostRE.test(requestUrl.host)) {
@@ -135,7 +140,7 @@ async function containOPENAI (options) {
       if (Globals.shouldCancelEarly(tab, options)) return { cancel: true };
 
       browser.tabs.create({
-        url: requestUrl.toString(),
+        url: Globals.containerTabUrl(options.url, options),
         cookieStoreId: OPENAICookieStoreId,
         active: tab.active,
         index: tab.index,

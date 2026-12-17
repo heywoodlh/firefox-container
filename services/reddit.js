@@ -115,6 +115,11 @@ async function containreddit (options) {
   // open other sites into the default tab context
   const requestUrl = new URL(options.url);
 
+  if (!requestUrl.protocol.startsWith("http")) {
+    // Only http(s) navigations are moved between containers
+    return;
+  }
+
   let isreddit = false;
   for (let redditHostRE of redditHostREs) {
     if (redditHostRE.test(requestUrl.host)) {
@@ -144,7 +149,7 @@ async function containreddit (options) {
           return {cancel: true};
         }
         browser.tabs.create({
-          url: requestUrl.toString(),
+          url: Globals.containerTabUrl(options.url, options),
           cookieStoreId: redditCookieStoreId,
           active: tab.active,
           index: tab.index,
@@ -160,7 +165,7 @@ async function containreddit (options) {
         return {cancel: true};
       }
       browser.tabs.create({
-        url: requestUrl.toString(),
+        url: Globals.containerTabUrl(options.url, options),
         active: tab.active,
         index: tab.index,
         windowId: tab.windowId

@@ -112,6 +112,11 @@ async function containplex (options) {
   // open other sites into the default tab context
   const requestUrl = new URL(options.url);
 
+  if (!requestUrl.protocol.startsWith("http")) {
+    // Only http(s) navigations are moved between containers
+    return;
+  }
+
   let isplex = false;
   for (let plexHostRE of plexHostREs) {
     if (plexHostRE.test(requestUrl.host)) {
@@ -141,7 +146,7 @@ async function containplex (options) {
           return {cancel: true};
         }
         browser.tabs.create({
-          url: requestUrl.toString(),
+          url: Globals.containerTabUrl(options.url, options),
           cookieStoreId: plexCookieStoreId,
           active: tab.active,
           index: tab.index,
@@ -157,7 +162,7 @@ async function containplex (options) {
         return {cancel: true};
       }
       browser.tabs.create({
-        url: requestUrl.toString(),
+        url: Globals.containerTabUrl(options.url, options),
         active: tab.active,
         index: tab.index,
         windowId: tab.windowId

@@ -115,6 +115,11 @@ async function containspotify (options) {
   // open other sites into the default tab context
   const requestUrl = new URL(options.url);
 
+  if (!requestUrl.protocol.startsWith("http")) {
+    // Only http(s) navigations are moved between containers
+    return;
+  }
+
   let isspotify = false;
   for (let spotifyHostRE of spotifyHostREs) {
     if (spotifyHostRE.test(requestUrl.host)) {
@@ -144,7 +149,7 @@ async function containspotify (options) {
           return {cancel: true};
         }
         browser.tabs.create({
-          url: requestUrl.toString(),
+          url: Globals.containerTabUrl(options.url, options),
           cookieStoreId: spotifyCookieStoreId,
           active: tab.active,
           index: tab.index,
@@ -160,7 +165,7 @@ async function containspotify (options) {
         return {cancel: true};
       }
       browser.tabs.create({
-        url: requestUrl.toString(),
+        url: Globals.containerTabUrl(options.url, options),
         active: tab.active,
         index: tab.index,
         windowId: tab.windowId

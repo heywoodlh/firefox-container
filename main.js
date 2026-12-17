@@ -35,9 +35,46 @@ async function loadExtensionSettings () {
   }
 }
 
+function isHttpUrl (url) {
+  try {
+    const parsedUrl = new URL(url);
+    return parsedUrl.protocol === "http:" || parsedUrl.protocol === "https:";
+  } catch (e) {
+    return false;
+  }
+}
+
+// The page the navigation was started from, used as the Back entry of a tab
+// that has to be moved into another container.
+function navigationOriginUrl (options) {
+  for (let candidate of [options.documentUrl, options.originUrl]) {
+    if (isHttpUrl(candidate) && candidate !== options.url) {
+      return candidate;
+    }
+  }
+  return null;
+}
+
 // Global functions for each container to invoke
 Globals = {
   loadExtensionSettings: loadExtensionSettings,
+
+  // A tab can not change its container, and Firefox has no API to carry a
+  // tab's session history into a new tab
+  // (https://bugzilla.mozilla.org/show_bug.cgi?id=1302697). Every container
+  // switch therefore creates a new tab, which used to leave the user without a
+  // working Back button. Instead of loading the destination directly, load it
+  // on top of the history-shim page: the shim keeps a real Back entry that
+  // points at the page the navigation came from.
+  containerTabUrl: function containerTabUrl (targetUrl, options = {}) {
+    const backUrl = navigationOriginUrl({...options, url: targetUrl});
+    if (!backUrl) {
+      // Nothing to go back to (typed URL, new tab, browser internal page).
+      return targetUrl;
+    }
+    const params = new URLSearchParams({target: targetUrl, back: backUrl});
+    return `${browser.runtime.getURL("history-shim.html")}?${params.toString()}`;
+  },
 
   getMACAssignment: async function getMACAssignment (url) {
     try {

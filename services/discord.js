@@ -113,6 +113,11 @@ async function containDISCORD (options) {
   // open other sites into the default tab context
   const requestUrl = new URL(options.url);
 
+  if (!requestUrl.protocol.startsWith("http")) {
+    // Only http(s) navigations are moved between containers
+    return;
+  }
+
   let isDISCORD = false;
   for (let DISCORDHostRE of DISCORDHostREs) {
     if (DISCORDHostRE.test(requestUrl.host)) {
@@ -142,7 +147,7 @@ async function containDISCORD (options) {
           return {cancel: true};
         }
         browser.tabs.create({
-          url: requestUrl.toString(),
+          url: Globals.containerTabUrl(options.url, options),
           cookieStoreId: DISCORDCookieStoreId,
           active: tab.active,
           index: tab.index,
@@ -158,7 +163,7 @@ async function containDISCORD (options) {
         return {cancel: true};
       }
       browser.tabs.create({
-        url: requestUrl.toString(),
+        url: Globals.containerTabUrl(options.url, options),
         active: tab.active,
         index: tab.index,
         windowId: tab.windowId

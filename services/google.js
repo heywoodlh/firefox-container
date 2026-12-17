@@ -191,9 +191,12 @@ async function setupGoogleContainer () {
   }
 }
 
-function reopenTab ({url, tab, cookieStoreId}) {
+function reopenTab ({url, tab, cookieStoreId, options}) {
+  // Search page tabs are kept around when leaving the Google container, so
+  // there is no history to preserve in that case.
+  const keepsSourceTab = isSearchPageURL(tab.url);
   browser.tabs.create({
-    url,
+    url: keepsSourceTab ? url : Globals.containerTabUrl(url, options),
     cookieStoreId,
     active: tab.active,
     index: tab.index + 1,
@@ -202,7 +205,7 @@ function reopenTab ({url, tab, cookieStoreId}) {
   });
   // We do not want to erase google container if going from
   // google container back to default.
-  if (!(isSearchPageURL(tab.url))) {
+  if (!keepsSourceTab) {
     browser.tabs.remove(tab.id);
   }
 }
@@ -432,7 +435,8 @@ async function containGoogle (options) {
   reopenTab({
     url: options.url,
     tab,
-    cookieStoreId
+    cookieStoreId,
+    options
   });
   return {cancel: true};
 }
